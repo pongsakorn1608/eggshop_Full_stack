@@ -6,6 +6,7 @@ const path = require('path');
 
 const shopRoutes = require('./routes/shop');
 const adminRoutes = require('./routes/admin');
+const apiProductRoutes = require('./routes/apiProducts');
 
 const app = express();
 
@@ -15,6 +16,7 @@ app.set('views', path.join(__dirname, 'views'));
 
 // รับข้อมูลจากฟอร์ม (req.body) และตั้งค่า Session
 app.use(express.urlencoded({ extended: true }));
+app.use(express.json());
 app.use(session({
   secret: process.env.SESSION_SECRET || 'egg-shop-secret',
   resave: false,
@@ -31,11 +33,15 @@ app.use((req, res, next) => {
 // เชื่อมโยง Routes
 app.use('/', shopRoutes);
 app.use('/admin', adminRoutes);
+app.use('/api/products', apiProductRoutes);
 
 // จัดการหน้า 404 และ Error
 app.use((req, res) => res.status(404).send('ไม่พบหน้าที่ต้องการ (404)'));
 app.use((err, req, res, next) => {
   console.error(err);
+  if (req.originalUrl.startsWith('/api/')) {
+    return res.status(500).json({ error: 'เกิดข้อผิดพลาดในระบบ' });
+  }
   res.status(500).send('เกิดข้อผิดพลาดในระบบ กรุณาตรวจสอบ Terminal');
 });
 

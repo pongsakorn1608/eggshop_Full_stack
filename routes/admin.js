@@ -4,29 +4,8 @@ const bcrypt = require('bcryptjs');
 const User = require('../models/User');
 const Product = require('../models/Product');
 const Order = require('../models/Order');
-
-// Middleware ตรวจสอบสิทธิ์ Admin (ถ้ายังไม่ล็อกอิน ห้ามเข้าหน้าจัดการ)
-function requireAdmin(req, res, next) {
-  if (!req.session.isAdmin) return res.redirect('/admin/login');
-  next();
-}
-
-// ตรวจสอบความถูกต้องของข้อมูลฟอร์มสินค้า
-function validateProduct(body) {
-  const price = Number(body.price);
-  const stock = Number(body.stock);
-  if (!body.name?.trim() || !Number.isFinite(price) || price < 0 || !Number.isInteger(stock) || stock < 0) {
-    return null;
-  }
-  return {
-    name: body.name.trim(),
-    category: (body.category || 'ข้าวไข่ข้น').trim(),
-    price,
-    stock,
-    description: (body.description || '').trim(),
-    imageUrl: (body.imageUrl || 'https://placehold.co/600x400/F59E0B/FFFFFF?text=Egg+Menu').trim()
-  };
-}
+const requireAdmin = require('../middleware/requireAdmin');
+const validateProduct = require('../utils/validateProduct');
 
 function getOrderFormValues(order) {
   return {

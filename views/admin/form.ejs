@@ -6,7 +6,8 @@
     <div class="alert alert-danger"><%= error %></div>
   <% } %>
 
-  <form method="post" action="<%= product && product._id ? '/admin/products/' + product._id + '/edit' : '/admin/products' %>">
+  <div id="productFormError" class="alert alert-danger d-none" role="alert"></div>
+  <form id="productForm" data-product-id="<%= product && product._id ? product._id : '' %>">
     <div class="mb-3">
       <label class="form-label">ชื่อเมนู</label>
       <input type="text" name="name" class="form-control" value="<%= product?.name || '' %>" required>
@@ -46,5 +47,40 @@
     </div>
   </form>
 </div>
+
+<script>
+  const productForm = document.getElementById('productForm');
+  const productFormError = document.getElementById('productFormError');
+  const saveButton = productForm.querySelector('button[type="submit"]');
+
+  productForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    productFormError.classList.add('d-none');
+    saveButton.disabled = true;
+
+    const productId = productForm.dataset.productId;
+    const payload = Object.fromEntries(new FormData(productForm).entries());
+    payload.price = Number(payload.price);
+    payload.stock = Number(payload.stock);
+
+    try {
+      const response = await fetch(
+        productId ? `/api/products/${encodeURIComponent(productId)}` : '/api/products',
+        {
+          method: productId ? 'PUT' : 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        }
+      );
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'บันทึกสินค้าไม่สำเร็จ');
+      window.location.assign('/admin');
+    } catch (error) {
+      productFormError.textContent = error.message;
+      productFormError.classList.remove('d-none');
+      saveButton.disabled = false;
+    }
+  });
+</script>
 
 <%- include('../partials/footer') %>

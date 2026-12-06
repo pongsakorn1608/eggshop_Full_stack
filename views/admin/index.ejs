@@ -28,24 +28,118 @@
         <th>จัดการ</th>
       </tr>
     </thead>
-    <tbody>
+    <tbody id="productRows">
       <% products.forEach(p => { %>
-        <tr>
-          <td><img src="<%= p.imageUrl %>" width="65" height="45" class="rounded object-fit-cover"></td>
+        <tr data-product-id="<%= p._id %>">
+          <td><img src="<%= p.imageUrl %>" width="65" height="45" class="rounded object-fit-cover" alt="<%= p.name %>"></td>
           <td class="fw-bold"><%= p.name %></td>
           <td><span class="badge bg-secondary"><%= p.category %></span></td>
           <td>฿<%= p.price %></td>
           <td><%= p.stock %> จาน</td>
-          <td>
+          <td class="text-nowrap">
             <a href="/admin/products/<%= p._id %>/edit" class="btn btn-warning btn-sm">แก้ไข</a>
-            <form method="post" action="/admin/products/<%= p._id %>/delete" class="d-inline" onsubmit="return confirm('ยืนยันการลบเมนูนี้?')">
-              <button class="btn btn-danger btn-sm">ลบ</button>
-            </form>
+            <button type="button" class="btn btn-danger btn-sm" data-delete-product="<%= p._id %>">ลบ</button>
           </td>
         </tr>
       <% }) %>
     </tbody>
   </table>
 </div>
+
+<div id="productListStatus" class="small text-muted mt-2" role="status" aria-live="polite"></div>
+
+<script>
+  const productRows = document.getElementById('productRows');
+  const productListStatus = document.getElementById('productListStatus');
+  const productSearch = new URLSearchParams(window.location.search).get('q') || '';
+
+  function makeCell(text, className) {
+    const cell = document.createElement('td');
+    cell.textContent = text;
+    if (className) cell.className = className;
+    return cell;
+  }
+
+  function renderProducts(products) {
+    productRows.replaceChildren();
+
+    products.forEach(product => {
+      const row = document.createElement('tr');
+      row.dataset.productId = product._id;
+
+      const imageCell = document.createElement('td');
+      const image = document.createElement('img');
+      image.src = product.imageUrl || '';
+      image.alt = product.name;
+      image.width = 65;
+      image.height = 45;
+      image.className = 'rounded object-fit-cover';
+      imageCell.append(image);
+      row.append(imageCell, makeCell(product.name, 'fw-bold'));
+
+      const categoryCell = document.createElement('td');
+      const badge = document.createElement('span');
+      badge.className = 'badge bg-secondary';
+      badge.textContent = product.category;
+      categoryCell.append(badge);
+      row.append(categoryCell);
+      row.append(makeCell(`฿${product.price}`));
+      row.append(makeCell(`${product.stock} จาน`));
+
+      const actions = document.createElement('td');
+      actions.className = 'text-nowrap';
+      const edit = document.createElement('a');
+      edit.href = `/admin/products/${encodeURIComponent(product._id)}/edit`;
+      edit.className = 'btn btn-warning btn-sm';
+      edit.textContent = 'แก้ไข';
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'btn btn-danger btn-sm ms-1';
+      remove.dataset.deleteProduct = product._id;
+      remove.textContent = 'ลบ';
+      actions.append(edit, remove);
+      row.append(actions);
+      productRows.append(row);
+    });
+
+    productListStatus.textContent = products.length
+      ? `โหลดข้อมูลจาก API แล้ว ${products.length} รายการ`
+      : 'ไม่พบสินค้า';
+  }
+
+  async function loadProducts() {
+    productListStatus.textContent = 'กำลังโหลดรายการจาก API...';
+    const query = new URLSearchParams();
+    if (productSearch) query.set('q', productSearch);
+    const response = await fetch(`/api/products?${query.toString()}`);
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || 'โหลดรายการสินค้าไม่สำเร็จ');
+    renderProducts(result.products);
+  }
+
+  productRows.addEventListener('click', async event => {
+    const button = event.target.closest('[data-delete-product]');
+    if (!button) return;
+    if (!confirm('ยืนยันการลบเมนูนี้?')) return;
+
+    button.disabled = true;
+    try {
+      const response = await fetch(`/api/products/${encodeURIComponent(button.dataset.deleteProduct)}`, {
+        method: 'DELETE'
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'ลบสินค้าไม่สำเร็จ');
+      button.closest('tr').remove();
+      productListStatus.textContent = 'ลบสินค้าเรียบร้อย';
+    } catch (error) {
+      productListStatus.textContent = error.message;
+      button.disabled = false;
+    }
+  });
+
+  loadProducts().catch(error => {
+    productListStatus.textContent = error.message;
+  });
+</script>
 
 <%- include('../partials/footer') %>
