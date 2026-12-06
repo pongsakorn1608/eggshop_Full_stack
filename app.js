@@ -14,6 +14,9 @@ const app = express();
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
 
+// ให้บริการไฟล์ static จากโฟลเดอร์ public
+app.use(express.static(path.join(__dirname, 'public')));
+
 // รับข้อมูลจากฟอร์ม (req.body) และตั้งค่า Session
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
