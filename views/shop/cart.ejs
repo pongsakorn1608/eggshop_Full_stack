@@ -1,6 +1,6 @@
 <%- include('../partials/header') %>
 
-<h2 class="fw-bold mb-4">ตะกร้าเมนูไข่ของคุณ</h2>
+<h2 class="cart-page-title fw-bold mb-4">ตะกร้าเมนูไข่ของคุณ</h2>
 
 <% if (error) { %>
   <div class="alert alert-danger"><%= error %></div>
@@ -35,7 +35,7 @@
               </form>
               <div class="small text-danger mt-1 cart-quantity-error" aria-live="polite"></div>
             </td>
-            <td class="text-danger fw-bold">฿<%= (i.product.price * i.quantity).toLocaleString('th-TH') %></td>
+            <td class="cart-line-total fw-bold">฿<%= (i.product.price * i.quantity).toLocaleString('th-TH') %></td>
             <td>
               <form method="post" action="/cart/remove/<%= i.product._id %>">
                 <button class="btn btn-outline-danger btn-sm">ลบ</button>
@@ -47,8 +47,8 @@
     </table>
   </div>
 
-  <div class="card shadow-sm border-0 p-4" style="max-width: 540px;">
-    <h4 class="fw-bold mb-3">ยอดรวมทั้งหมด: <span class="text-danger">฿<%= total.toLocaleString('th-TH') %></span></h4>
+  <div class="card cart-summary-card shadow-sm border-0 p-4" style="max-width: 540px;">
+    <h4 class="cart-page-title fw-bold mb-3">ยอดรวมทั้งหมด: <span class="cart-total-price">฿<%= total.toLocaleString('th-TH') %></span></h4>
     <p class="text-muted small">* กรุณากรอกข้อมูลสมมติสำหรับการทดสอบระบบ (PDPA)</p>
     <form id="checkoutForm" method="post" action="/checkout">
       <div class="mb-3">
@@ -63,13 +63,13 @@
         <label class="form-label">สถานที่รับอาหาร</label>
         <input type="text" name="address" class="form-control" value="รับหน้าร้าน / โต๊ะอาหาร">
       </div>
-      <button id="checkoutButton" type="submit" class="btn btn-success fw-bold w-100" <%= stockIssues.length ? 'disabled' : '' %>>ยืนยันการสั่งซื้อ</button>
+      <button id="checkoutButton" type="submit" class="btn cart-checkout-button fw-bold w-100" <%= stockIssues.length ? 'disabled' : '' %>>ยืนยันการสั่งซื้อ</button>
     </form>
   </div>
 <% } else { %>
   <div class="alert alert-light text-center p-5 shadow-sm">
     <p class="mb-3">ยังไม่มีเมนูในตะกร้า</p>
-    <a href="/" class="btn btn-warning fw-bold">เลือกดูเมนูไข่</a>
+    <a href="/" class="btn cart-empty-button fw-bold">เลือกดูเมนูไข่</a>
   </div>
 <% } %>
 

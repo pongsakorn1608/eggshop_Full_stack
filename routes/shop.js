@@ -35,25 +35,44 @@ router.get('/products/:id', async (req, res) => {
 
 // 3. เพิ่มสินค้าลงตะกร้า (เก็บใน Session ชั่วคราวก่อนกดยืนยันสั่งซื้อ)
 router.post('/cart/add/:id', async (req, res) => {
-  if (!mongoose.isValidObjectId(req.params.id)) return res.sendStatus(404);
+  const wantsJson = req.get('accept') === 'application/json';
+  if (!mongoose.isValidObjectId(req.params.id)) {
+    return wantsJson
+      ? res.status(404).json({ error: 'ไม่พบเมนูนี้' })
+      : res.sendStatus(404);
+  }
+
   const product = await Product.findById(req.params.id);
-  if (!product || product.stock < 1) return res.status(400).send('เมนูนี้หมดชั่วคราว');
+  if (!product || product.stock < 1) {
+    const error = 'เมนูนี้หมดชั่วคราว';
+    return wantsJson
+      ? res.status(400).json({ error })
+      : res.status(400).send(error);
+  }
 
   const qty = Math.max(1, parseInt(req.body.qty) || 1);
   const cart = req.session.cart || {};
   const currentQty = Math.min(Number(cart[product.id]) || 0, product.stock);
   if (currentQty + qty > product.stock) {
     const { items, total, stockIssues } = await getCartData(cart);
+    const error = `เพิ่มไม่ได้ เนื่องจากมีสินค้าในสต๊อก ${product.stock} จาน และในตะกร้ามีแล้ว ${currentQty} จาน (เพิ่มได้อีก ${product.stock - currentQty} จาน)`;
+    if (wantsJson) return res.status(400).json({ error });
+
     return res.status(400).render('shop/cart', {
       items,
       total,
       stockIssues,
-      error: `เพิ่มไม่ได้ เนื่องจากมีสินค้าในสต๊อก ${product.stock} จาน และในตะกร้ามีแล้ว ${currentQty} จาน (เพิ่มได้อีก ${product.stock - currentQty} จาน)`
+      error
     });
   }
 
   cart[product.id] = currentQty + qty;
   req.session.cart = cart;
+
+  if (wantsJson) {
+    const cartCount = Object.values(cart).reduce((sum, count) => sum + Number(count || 0), 0);
+    return res.json({ cartCount });
+  }
 
   res.redirect('/cart');
 });
