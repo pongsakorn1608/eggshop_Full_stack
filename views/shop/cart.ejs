@@ -1,6 +1,9 @@
 <%- include('../partials/header') %>
 
-<h2 class="cart-page-title fw-bold mb-4">ตะกร้าเมนูไข่ของคุณ</h2>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <h2 class="cart-page-title fw-bold mb-0">ตะกร้าเมนูไข่ของคุณ</h2>
+  <a href="/" class="btn btn-outline-secondary">&larr; กลับไปหน้าแรก</a>
+</div>
 
 <% if (error) { %>
   <div class="alert alert-danger"><%= error %></div>
@@ -77,7 +80,7 @@
   const quantityInputs = document.querySelectorAll('.cart-quantity');
   const checkoutForm = document.getElementById('checkoutForm');
   const checkoutButton = document.getElementById('checkoutButton');
-  const hasServerStockIssues = <%= stockIssues.length > 0 ? 'true' : 'false' %>;
+  const hasServerStockIssues = checkoutButton ? checkoutButton.disabled : false;
 
   function validateCartQuantities() {
     let isValid = true;
